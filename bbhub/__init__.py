@@ -43,6 +43,11 @@ def create_app(test_config=None):
     from . import seed
     app.cli.add_command(seed.seed_db_command)
 
+    # Connect Flask-Login and the account pages (/auth/...) to the app
+    from . import auth
+    auth.login_manager.init_app(app)
+    app.register_blueprint(auth.bp)
+
     # Hello-world home page. This will be replaced by the dashboard later.
     @app.route("/")
     def index():
