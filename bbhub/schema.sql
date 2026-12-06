@@ -5,9 +5,6 @@
 -- Delete old tables so we start fresh. questions is dropped before users
 -- because it points to the users table.
 DROP TABLE IF EXISTS questions;
--- release_notes was removed from the project; this line still deletes it from
--- older databases that were created before the change.
-DROP TABLE IF EXISTS release_notes;
 DROP TABLE IF EXISTS important_dates;
 DROP TABLE IF EXISTS users;
 
