@@ -56,6 +56,10 @@ def create_app(test_config=None):
     from . import dates
     app.register_blueprint(dates.bp)
 
+    # Add the Questions pages (/questions/...)
+    from . import questions
+    app.register_blueprint(questions.bp)
+
     # Hello-world home page. This will be replaced by the dashboard later.
     @app.route("/")
     def index():

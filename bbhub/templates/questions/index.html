@@ -1,0 +1,63 @@
+{# questions/index.html - the list of questions.
+   Regular users see only their own; the admin sees all of them with answer boxes. #}
+
+{# Use the shared layout from base.html #}
+{% extends "base.html" %}
+
+{# Browser tab title #}
+{% block title %}Questions{% endblock %}
+
+{% block content %}
+  {# Heading on the left, "Ask a Question" button on the right #}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    {# The heading changes depending on who is looking #}
+    <h1 class="h3 m-0">{% if current_user.is_admin %}All Questions{% else %}My Questions{% endif %}</h1>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('questions.ask') }}">Ask a Question</a>
+  </div>
+
+  {# The TILT note (a shared piece from _tilt_note.html) #}
+  {% include "questions/_tilt_note.html" %}
+
+  {# One card per question #}
+  {% for q in questions %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        {# Subject on the left, status badge on the right #}
+        <div class="d-flex justify-content-between align-items-start">
+          <h2 class="h6 m-0">{{ q.subject }}</h2>
+          {# Yellow for Open, green for Answered #}
+          <span class="badge text-bg-{{ 'warning' if q.status == 'Open' else 'success' }}">{{ q.status }}</span>
+        </div>
+
+        {# When it was asked. The admin also sees who asked. #}
+        <div class="text-muted small mb-2">
+          Asked {{ q.created.strftime("%b %d, %Y at %I:%M %p") }}
+          {% if current_user.is_admin %} by {{ q.username }}{% endif %}
+        </div>
+
+        {# The question itself #}
+        <p class="mb-2">{{ q.body }}</p>
+
+        {% if q.answer %}
+          {# Answered: show the answer in a light box #}
+          <div class="bg-light border rounded p-2">
+            <strong>Answer:</strong> {{ q.answer }}
+          </div>
+        {% elif current_user.is_admin %}
+          {# Open, and the admin is looking: show an answer box.
+             It posts to /questions/<id>/answer, which is admin only. #}
+          <form method="post" action="{{ url_for('questions.answer', question_id=q.id) }}">
+            <textarea name="answer" class="form-control mb-2" rows="2" placeholder="Type your answer..." required></textarea>
+            <button type="submit" class="btn btn-success btn-sm">Save Answer</button>
+          </form>
+        {% else %}
+          {# Open, and a regular user is looking #}
+          <div class="text-muted small">Waiting for an answer.</div>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    {# for ... else: shown when there are no questions yet #}
+    <p class="text-muted">No questions yet.</p>
+  {% endfor %}
+{% endblock %}

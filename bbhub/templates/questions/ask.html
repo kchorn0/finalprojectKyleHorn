@@ -1,0 +1,47 @@
+{# questions/ask.html - form for asking a Blackboard question #}
+
+{# Use the shared layout from base.html #}
+{% extends "base.html" %}
+
+{# Browser tab title #}
+{% block title %}Ask a Question{% endblock %}
+
+{% block content %}
+  {# Center a medium-width column on the page #}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <h1 class="h3 mb-3">Ask a Question</h1>
+
+      {# The TILT note (a shared piece from _tilt_note.html) #}
+      {% include "questions/_tilt_note.html" %}
+
+      {# card = white box with a border; shadow-sm = light shadow #}
+      <div class="card shadow-sm">
+        <div class="card-body">
+
+          {# Sends a POST request to this same URL (/questions/ask).
+             request.form.get(...) refills what was typed if there was an error. #}
+          <form method="post">
+            {# Subject. maxlength stops the browser at 200 characters (the server checks too). #}
+            <div class="mb-3">
+              <label for="subject" class="form-label">Subject</label>
+              <input name="subject" id="subject" class="form-control" maxlength="200"
+                     value="{{ request.form.get('subject', '') }}" required>
+            </div>
+
+            {# The question itself (max 2,000 characters) #}
+            <div class="mb-3">
+              <label for="body" class="form-label">Your question</label>
+              <textarea name="body" id="body" class="form-control" rows="5" maxlength="2000" required>{{ request.form.get('body', '') }}</textarea>
+            </div>
+
+            {# Submit button, plus a Cancel link back to the list #}
+            <button type="submit" class="btn btn-primary">Send Question</button>
+            <a class="btn btn-link" href="{{ url_for('questions.index') }}">Cancel</a>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
