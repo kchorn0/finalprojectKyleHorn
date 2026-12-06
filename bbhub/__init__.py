@@ -35,6 +35,10 @@ def create_app(test_config=None):
     # Make sure the instance/ folder exists so the database has a place to go
     os.makedirs(app.instance_path, exist_ok=True)
 
+    # Connect the database functions and the "init-db" command to the app
+    from . import db
+    db.init_app(app)
+
     # Hello-world home page. This will be replaced by the dashboard later.
     @app.route("/")
     def index():
