@@ -64,6 +64,10 @@ def create_app(test_config=None):
     from . import dashboard
     app.register_blueprint(dashboard.bp)
 
+    # Add the JSON API the MCP server uses (/api/...)
+    from . import api
+    app.register_blueprint(api.bp)
+
     # Let url_for("index") mean the dashboard, so the navbar brand link and the
     # redirects after login/logout keep working (same idea as MP5)
     app.add_url_rule("/", endpoint="index")
