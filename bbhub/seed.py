@@ -68,19 +68,6 @@ IMPORTANT_DATES = [
      "Spring 2027 courses should be open to students."),
 ]
 
-# Release notes. Each row is: (title, release_date, summary, decision)
-# decision must be "On", "Off", or "Under Review" (enforced in schema.sql).
-RELEASE_NOTES = [
-    ("3900.34 - Rubrics for graded discussions", "2026-09-17",
-     "Instructors can attach a rubric when grading a discussion.", "On"),
-    ("3900.36 - Student progress tracking", "2026-10-15",
-     "Lets students mark content as done. Turned off to avoid confusion with existing completion rules.", "Off"),
-    ("3900.38 - Course activity report export", "2026-11-12",
-     "Instructors can download course activity as a spreadsheet.", "On"),
-    ("3900.38 - AI test question generator", "2026-11-12",
-     "Suggests test questions from course content. Being reviewed for accuracy and accessibility first.", "Under Review"),
-]
-
 # Questions. Each row is: (username, subject, body, status, answer, created)
 # username must be one of the FACULTY above. Open questions have no answer yet (None).
 QUESTIONS = [
@@ -167,17 +154,12 @@ def seed_db_command(admin_password):
             (username, generate_password_hash(secrets.token_urlsafe(16))),
         )
 
-    # Chunk 4: add the important dates and release notes.
+    # Chunk 4: add the important dates.
     # executemany runs the INSERT once for every row in the list. Each row's 4 values
     # fill the 4 ? blanks in order (title, category, starts_at, description).
     db.executemany(
         "INSERT INTO important_dates (title, category, starts_at, description) VALUES (?, ?, ?, ?)",
         IMPORTANT_DATES,
-    )
-    # Same idea for release notes: title, release_date, summary, decision
-    db.executemany(
-        "INSERT INTO release_notes (title, release_date, summary, decision) VALUES (?, ?, ?, ?)",
-        RELEASE_NOTES,
     )
 
     # Chunk 5: add the questions.

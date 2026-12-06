@@ -6,6 +6,8 @@
 -- because it points to the users table.
 DROP TABLE IF EXISTS questions;
 DROP TABLE IF EXISTS status_snapshots;
+-- release_notes was removed from the project; this line still deletes it from
+-- older databases that were created before the change.
 DROP TABLE IF EXISTS release_notes;
 DROP TABLE IF EXISTS important_dates;
 DROP TABLE IF EXISTS users;
@@ -27,17 +29,6 @@ CREATE TABLE important_dates (
     CHECK (category IN ('Course Creation', 'Course Opening', 'Course Deletion', 'Blackboard Update', 'Enrollment Update', 'Other')),
   starts_at TEXT NOT NULL,               -- Central Time, saved like '2027-04-01 17:00' so it sorts correctly
   description TEXT,                      -- optional plain-language details
-  created TIMESTAMP NOT NULL DEFAULT (datetime('now', 'localtime'))
-);
-
--- Blackboard release features and what FHSU decided to do with them
-CREATE TABLE release_notes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  title TEXT NOT NULL,                   -- release number and feature name
-  release_date TEXT NOT NULL,            -- like '2026-11-12'
-  summary TEXT,                          -- short faculty-friendly summary
-  decision TEXT NOT NULL DEFAULT 'Under Review'
-    CHECK (decision IN ('On', 'Off', 'Under Review')),
   created TIMESTAMP NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
