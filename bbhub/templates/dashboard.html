@@ -1,4 +1,4 @@
-{# dashboard.html - the home page: status, maintenance, conflicts, uptime, questions, dates #}
+{# dashboard.html - the home page: status, maintenance, conflicts, questions, dates #}
 
 {# Use the shared layout from base.html #}
 {% extends "base.html" %}
@@ -37,13 +37,13 @@
           {% if main %}
             {# Big colored badge, e.g. green "Operational" #}
             <span class="badge fs-5 text-bg-{{ main.color }}">{{ main.label }}</span>
-            {# Say whether this is live or the last saved status #}
+            {# How many of FHSU's services are fully working right now #}
             <div class="small text-muted mt-1">
-              {% if status.live %}Live{% else %}Last known status{% endif %}
-              · {{ operational }} of {{ status.components | length }} FHSU services operational
+              Live · {{ operational }} of {{ status.components | length }} FHSU services operational
             </div>
           {% else %}
-            <div class="text-muted">No status available yet.</div>
+            {# main is None when the Blackboard Status API couldn't be reached #}
+            <div class="text-muted">Blackboard's status site can't be reached right now.</div>
           {% endif %}
           <a class="small" href="{{ url_for('status.index') }}">View all services &rarr;</a>
         </div>
@@ -68,22 +68,10 @@
     </div>
   </div>
 
-  {# 4. Bottom row: uptime, questions, upcoming dates #}
+  {# 4. Bottom row: questions, upcoming dates #}
   <div class="row g-3">
-    {# 30-day uptime card #}
-    <div class="col-md-3">
-      <div class="card shadow-sm h-100">
-        <div class="card-body">
-          <div class="text-muted small">30-day uptime</div>
-          {# "%.1f" | format(...) shows one decimal place, e.g. 98.7 #}
-          <div class="fs-3">{% if uptime is not none %}{{ "%.1f" | format(uptime) }}%{% else %}–{% endif %}</div>
-          <div class="small text-muted">FHSU's Blackboard services</div>
-        </div>
-      </div>
-    </div>
-
     {# Questions card: counts only (no names or question text on this public page) #}
-    <div class="col-md-3">
+    <div class="col-md-4">
       <div class="card shadow-sm h-100">
         <div class="card-body">
           <div class="text-muted small">Questions</div>
@@ -94,7 +82,7 @@
     </div>
 
     {# Upcoming dates card (next 5) #}
-    <div class="col-md-6">
+    <div class="col-md-8">
       <div class="card shadow-sm h-100">
         <div class="card-body">
           <div class="text-muted small mb-2">Upcoming dates</div>

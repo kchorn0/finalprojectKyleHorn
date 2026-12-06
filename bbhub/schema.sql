@@ -5,7 +5,6 @@
 -- Delete old tables so we start fresh. questions is dropped before users
 -- because it points to the users table.
 DROP TABLE IF EXISTS questions;
-DROP TABLE IF EXISTS status_snapshots;
 -- release_notes was removed from the project; this line still deletes it from
 -- older databases that were created before the change.
 DROP TABLE IF EXISTS release_notes;
@@ -44,14 +43,4 @@ CREATE TABLE questions (
   created TIMESTAMP NOT NULL DEFAULT (datetime('now', 'localtime')),
   -- If a user is deleted, their questions are deleted too.
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-);
-
--- Saved Blackboard Status API results, one row per component per check.
--- The newest rows are the "last known status" fallback; older rows give uptime history.
-CREATE TABLE status_snapshots (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  component_id TEXT NOT NULL,            -- the API's unique id, e.g. '5phdkkhqhvk1'
-  component_name TEXT NOT NULL,          -- display name, e.g. 'Blackboard - SaaS (US)'
-  status TEXT NOT NULL,                  -- API value: operational, degraded_performance, partial_outage, major_outage, under_maintenance
-  checked_at TIMESTAMP NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

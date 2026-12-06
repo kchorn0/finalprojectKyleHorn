@@ -9,20 +9,15 @@
 {% block content %}
   <h1 class="h3 mb-3">Blackboard Status</h1>
 
-  {# Where the data came from. status.live is True for live API data, False for the saved fallback.
+  {# status.live is True when the API answered, False when it couldn't be reached.
      strftime formats the date/time, e.g. "Dec 06, 2026 at 03:00 PM". #}
   {% if status.live %}
     <p class="text-muted">
       Live from Blackboard's status site, checked {{ status.checked_at.strftime("%b %d, %Y at %I:%M %p") }}.
     </p>
-  {% elif status.checked_at %}
-    <div class="alert alert-warning">
-      Blackboard's status site can't be reached right now. Showing the last known status from
-      {{ status.checked_at.strftime("%b %d, %Y at %I:%M %p") }}.
-    </div>
   {% endif %}
 
-  {# Open incidents that affect at least one FHSU component (only known when live) #}
+  {# Open incidents that affect at least one FHSU component #}
   {% for incident in status.incidents %}
     {# incident.color is "danger" (red) only when a service is down, otherwise "warning" (yellow) #}
     <div class="alert alert-{{ incident.color }}">
@@ -59,13 +54,16 @@
       {% endfor %}
     </ul>
   {% else %}
-    {# Only happens if the API is down AND nothing has ever been saved #}
-    <div class="alert alert-secondary">No status information is available yet. Please try again later.</div>
+    {# The API couldn't be reached, so there is nothing to list #}
+    <div class="alert alert-warning">
+      Blackboard's status site can't be reached right now. Please try again later or check
+      <a href="https://status.blackboard.com" target="_blank" rel="noopener">status.blackboard.com</a>.
+    </div>
   {% endif %}
 
   {# Where to go for help if Blackboard looks fine but something is still wrong #}
   <p class="mt-3 small text-muted">
-    Showing the {{ status.components | length }} Blackboard services FHSU uses.
+    {% if status.live %}Showing the {{ status.components | length }} Blackboard services FHSU uses.{% endif %}
     Full details: <a href="https://status.blackboard.com" target="_blank" rel="noopener">status.blackboard.com</a>
   </p>
 {% endblock %}

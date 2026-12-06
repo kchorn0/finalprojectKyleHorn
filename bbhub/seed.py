@@ -12,10 +12,6 @@
 
 # --- Imports -----------------------------------------------------------------
 
-# date gives us today's date; timedelta lets us subtract days from it
-# (we use both to build the last 30 days of status history)
-from datetime import date, timedelta
-
 # secrets makes random, unguessable values; we use it for the sample
 # faculty passwords so nobody can ever log in as those fake accounts
 import secrets
@@ -30,9 +26,6 @@ from werkzeug.security import generate_password_hash
 # get_db opens the database connection; init_db empties and rebuilds the tables
 # (the "." means "from this same bbhub package")
 from .db import get_db, init_db
-
-# The dictionary of FHSU's 10 Blackboard components: {API id: display name}
-from .components import FHSU_COMPONENTS
 
 
 # --- Sample data ---------------------------------------------------------------
@@ -101,17 +94,6 @@ QUESTIONS = [
      "Open", None, "2026-12-04 09:55:00"),
 ]
 
-# Made-up incidents for the status history.
-# Key = how many days ago it happened.
-# Value = {component id: the status that component had that day}.
-# Every component NOT listed here was "operational" that day.
-INCIDENTS = {
-    20: {"1y8dvtyh3j0l": "under_maintenance"},       # SafeAssign
-    12: {"5phdkkhqhvk1": "major_outage",              # Blackboard - SaaS (US)
-         "s92ztfgrgm4t": "partial_outage"},           # Blackboard - Mobile Services (Americas)
-    5: {"r1k7txgh9495": "degraded_performance"},      # Ally - North America
-}
-
 
 # --- The seed-db command ------------------------------------------------------
 
@@ -179,28 +161,7 @@ def seed_db_command(admin_password):
             (user_id, subject, body, status, answer, created),
         )
 
-    # Chunk 6: build 30 days of status history (a loop inside a loop).
-    # Counting back from today keeps the history recent whenever the seed is run.
-    today = date.today()
-    # Outer loop: one pass per day. range(30, 0, -1) counts 30, 29, ... 1 (days ago).
-    for days_ago in range(30, 0, -1):
-        # Turn "days ago" into an actual calendar date
-        day = today - timedelta(days=days_ago)
-        # Any made-up incidents for this day. If none, .get() gives an empty dict {}.
-        problems = INCIDENTS.get(days_ago, {})
-        # Inner loop: one pass per FHSU component (id and display name)
-        for component_id, component_name in FHSU_COMPONENTS.items():
-            # If this component had a problem that day use that status,
-            # otherwise it was "operational"
-            status = problems.get(component_id, "operational")
-            # Save one row: which component, its status, and that day at 8:00 AM
-            db.execute(
-                "INSERT INTO status_snapshots (component_id, component_name, status, checked_at)"
-                " VALUES (?, ?, ?, ?)",
-                (component_id, component_name, status, f"{day} 08:00:00"),
-            )
-
-    # Chunk 7: save.
+    # Chunk 6: save.
     # Nothing above is saved until commit(). If anything failed halfway,
     # nothing would be saved at all (all or nothing).
     db.commit()

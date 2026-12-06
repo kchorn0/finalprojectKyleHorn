@@ -8,7 +8,7 @@
 # Blueprint groups this page's route; render_template builds the HTML page
 from flask import Blueprint, render_template
 
-# get_fhsu_status() does the real work: live API data or the last saved status
+# get_fhsu_status() does the real work: it calls the Blackboard Status API
 from .bb_status import get_fhsu_status
 
 # The blueprint is named "status", so url_for("status.index") builds the /status link
