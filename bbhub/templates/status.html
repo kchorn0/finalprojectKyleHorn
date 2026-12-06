@@ -32,15 +32,6 @@
     </div>
   {% endfor %}
 
-  {# Scheduled maintenance that affects FHSU components #}
-  {% for maint in status.maintenances %}
-    <div class="alert alert-primary">
-      <strong>Scheduled maintenance:</strong> {{ maint.name }}
-      <br>
-      <small>Affects: {{ maint.affects | join(", ") }}</small>
-    </div>
-  {% endfor %}
-
   {# The list of FHSU's components with a colored badge for each status #}
   {% if status.components %}
     <ul class="list-group shadow-sm">

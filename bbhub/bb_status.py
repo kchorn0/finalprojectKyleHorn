@@ -20,8 +20,8 @@ from .components import FHSU_COMPONENTS
 
 # --- Settings -----------------------------------------------------------------
 
-# The API address. "summary.json" returns components, incidents, and
-# scheduled maintenance all in one call. No API key is needed.
+# The API address. "summary.json" returns every component and open incident
+# in one call. No API key is needed.
 SUMMARY_URL = "https://status.blackboard.com/api/v2/summary.json"
 
 # Give up if the API takes longer than this many seconds, so a slow
@@ -79,8 +79,8 @@ def make_component(component_id, name, status):
 
 
 def affected_fhsu_components(item):
-    """Return the names of FHSU components an incident or maintenance affects."""
-    # Each incident/maintenance lists the components it touches. Keep only ours.
+    """Return the names of FHSU components an incident affects."""
+    # Each incident lists the components it touches. Keep only ours.
     return [
         FHSU_COMPONENTS[c["id"]]
         for c in item.get("components", [])
@@ -98,7 +98,6 @@ def get_fhsu_status():
         checked_at   when the data was checked (a datetime), or None
         components   list of {id, name, status, label, color} for FHSU's components
         incidents    open incidents that affect at least one FHSU component
-        maintenances scheduled maintenance that affects at least one FHSU component
     """
     # Step 1: try the API
     data = fetch_summary()
@@ -121,7 +120,6 @@ def get_fhsu_status():
             "checked_at": None,
             "components": [],
             "incidents": [],
-            "maintenances": [],
         }
 
     # Step 3b: the API worked. Keep only incidents that touch at least one FHSU component.
@@ -139,23 +137,9 @@ def get_fhsu_status():
                 "affects": affects,
             })
 
-    # Same idea for scheduled maintenance
-    maintenances = []
-    for maint in data.get("scheduled_maintenances", []):
-        affects = affected_fhsu_components(maint)
-        if affects:
-            maintenances.append({
-                "name": maint.get("name"),
-                "scheduled_for": maint.get("scheduled_for"),      # start time (text with time zone)
-                "scheduled_until": maint.get("scheduled_until"),  # end time
-                "url": maint.get("shortlink"),
-                "affects": affects,
-            })
-
     return {
         "live": True,
         "checked_at": datetime.now(),
         "components": components,
         "incidents": incidents,
-        "maintenances": maintenances,
     }
