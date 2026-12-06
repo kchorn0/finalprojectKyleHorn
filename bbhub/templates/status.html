@@ -24,7 +24,8 @@
 
   {# Open incidents that affect at least one FHSU component (only known when live) #}
   {% for incident in status.incidents %}
-    <div class="alert alert-danger">
+    {# incident.color is "danger" (red) only when a service is down, otherwise "warning" (yellow) #}
+    <div class="alert alert-{{ incident.color }}">
       <strong>Blackboard incident:</strong> {{ incident.name }}
       <br>
       {# join(", ") turns the list of names into one line: "A, B, C" #}

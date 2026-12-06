@@ -36,14 +36,20 @@ TIMEOUT = 5
 # with duplicate rows every time someone reloads a page
 SNAPSHOT_EVERY = timedelta(hours=1)
 
-# How each API status value is shown on our site: (label, Bootstrap color)
+# How each API status value is shown on our site: (label, Bootstrap color).
+# Red is saved for when a service is actually down (a major outage). Problems
+# Blackboard is still working through, where things mostly work, are yellow.
 STATUS_STYLES = {
     "operational": ("Operational", "success"),               # green
     "degraded_performance": ("Degraded Performance", "warning"),  # yellow
-    "partial_outage": ("Partial Outage", "danger"),          # red
-    "major_outage": ("Major Outage", "danger"),              # red
+    "partial_outage": ("Partial Outage", "warning"),         # yellow
+    "major_outage": ("Major Outage", "danger"),              # red (down)
     "under_maintenance": ("Under Maintenance", "primary"),   # blue
 }
+
+# Incident "impact" values from the API that mean a service is down.
+# Only these get a red alert; every other incident gets a yellow one.
+DOWN_IMPACTS = ("major", "critical")
 
 
 # --- Helper functions -----------------------------------------------------------
@@ -182,6 +188,8 @@ def get_fhsu_status():
                     "name": incident.get("name"),
                     "status": incident.get("status"),    # e.g. "investigating", "identified"
                     "impact": incident.get("impact"),    # e.g. "minor", "major"
+                    # Alert color: red only if the impact means something is down, else yellow
+                    "color": "danger" if incident.get("impact") in DOWN_IMPACTS else "warning",
                     "url": incident.get("shortlink"),    # link to the full incident on Blackboard's site
                     "affects": affects,
                 })

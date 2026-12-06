@@ -17,9 +17,10 @@
     </div>
   {% endfor %}
 
-  {# 2. Open Blackboard incidents that affect FHSU (from the API). One red alert each. #}
+  {# 2. Open Blackboard incidents that affect FHSU (from the API).
+     incident.color is "danger" (red) only when a service is down, otherwise "warning" (yellow). #}
   {% for incident in status.incidents %}
-    <div class="alert alert-danger">
+    <div class="alert alert-{{ incident.color }}">
       <strong>Blackboard incident:</strong> {{ incident.name }}
       <small class="d-block">Affects: {{ incident.affects | join(", ") }}</small>
     </div>
