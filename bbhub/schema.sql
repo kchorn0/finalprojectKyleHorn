@@ -24,7 +24,7 @@ CREATE TABLE important_dates (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
   category TEXT NOT NULL
-    CHECK (category IN ('Course Creation', 'Course Opening', 'Course Deletion', 'Blackboard Update', 'Other')),
+    CHECK (category IN ('Course Creation', 'Course Opening', 'Course Deletion', 'Blackboard Update', 'Enrollment Update', 'Other')),
   starts_at TEXT NOT NULL,               -- Central Time, saved like '2027-04-01 17:00' so it sorts correctly
   description TEXT,                      -- optional plain-language details
   created TIMESTAMP NOT NULL DEFAULT (datetime('now', 'localtime'))
