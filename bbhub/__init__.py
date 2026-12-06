@@ -39,6 +39,10 @@ def create_app(test_config=None):
     from . import db
     db.init_app(app)
 
+    # Add the "seed-db" command that loads the sample data
+    from . import seed
+    app.cli.add_command(seed.seed_db_command)
+
     # Hello-world home page. This will be replaced by the dashboard later.
     @app.route("/")
     def index():
