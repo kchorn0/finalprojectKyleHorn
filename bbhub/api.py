@@ -6,6 +6,7 @@
 # These are just Flask routes that return JSON (data) instead of HTML pages:
 #   GET /api/status    FHSU's Blackboard status (same data as the Status page)
 #   GET /api/dates     upcoming important dates, plus any maintenance conflicts
+#   POST /api/dates    add an important date (same checks as the Add Date form)
 # Every route needs the secret API token in the "X-API-Token" header.
 
 # functools.wraps keeps the original function's name when we wrap it in a decorator
@@ -24,8 +25,9 @@ from flask import Blueprint, current_app, jsonify, request
 # get_fhsu_status() = live status from the Blackboard Status API
 from .bb_status import get_fhsu_status
 
+# check_date_form() = the date checks shared with the Add Date form;
 # find_conflicts() = maintenance clashes; SAVED_FORMAT = how dates are saved
-from .dates import SAVED_FORMAT, find_conflicts
+from .dates import SAVED_FORMAT, check_date_form, find_conflicts
 
 # get_db opens the database connection (from db.py)
 from .db import get_db
@@ -71,21 +73,63 @@ def status():
     return jsonify(data)
 
 
+def upcoming_dates():
+    """Return every important date from now on, soonest first (used by both routes below)."""
+    # The current time in the same text format dates are saved in, so we can compare
+    now = datetime.now().strftime(SAVED_FORMAT)
+    # Only the columns the MCP needs
+    return get_db().execute(
+        "SELECT id, title, category, starts_at, description FROM important_dates"
+        " WHERE starts_at >= ? ORDER BY starts_at",
+        (now,),
+    ).fetchall()
+
+
 # GET /api/dates
 @bp.route("/dates")
 @token_required
 def dates():
     """Return the upcoming important dates and any maintenance conflicts as JSON."""
-    # The current time in the same text format dates are saved in, so we can compare
-    now = datetime.now().strftime(SAVED_FORMAT)
-    # Every date from now on, soonest first (only the columns the MCP needs)
-    rows = get_db().execute(
-        "SELECT id, title, category, starts_at, description FROM important_dates"
-        " WHERE starts_at >= ? ORDER BY starts_at",
-        (now,),
-    ).fetchall()
+    rows = upcoming_dates()
     # dict(row) turns each database row into a normal dictionary that jsonify can send
     return jsonify(
         dates=[dict(row) for row in rows],
         conflicts=find_conflicts(rows),
     )
+
+
+# POST /api/dates
+# The MCP server sends JSON like:
+#   {"title": "...", "category": "Other", "day": "2027-01-07", "time": "09:00", "description": "..."}
+@bp.route("/dates", methods=("POST",))
+@token_required
+def add_date():
+    """Add an important date from JSON, and report any maintenance conflict it causes."""
+    # Read the JSON the caller sent. silent=True gives None (instead of an error)
+    # if it isn't valid JSON, and "or {}" turns that into an empty dictionary.
+    data = request.get_json(silent=True) or {}
+
+    # Run the exact same checks as the Add Date form
+    new_date, error = check_date_form(data)
+    if error is not None:
+        # 400 Bad Request, with the same friendly message the form would show
+        return jsonify(error=error), 400
+
+    # Save it. ? placeholders keep this safe from SQL injection.
+    db = get_db()
+    cursor = db.execute(
+        "INSERT INTO important_dates (title, category, starts_at, description)"
+        " VALUES (?, ?, ?, ?)",
+        (new_date["title"], new_date["category"], new_date["starts_at"], new_date["description"]),
+    )
+    db.commit()
+    # lastrowid is the id the database just gave the new row
+    new_date["id"] = cursor.lastrowid
+
+    # Check for conflicts, keeping only the ones on the new date's day
+    # ([:10] is just the day part, like "2027-01-07")
+    day = new_date["starts_at"][:10]
+    conflicts = [c for c in find_conflicts(upcoming_dates()) if c["day"] == day]
+
+    # 201 Created = the new date was saved
+    return jsonify(date=new_date, conflicts=conflicts), 201

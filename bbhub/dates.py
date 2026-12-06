@@ -96,6 +96,44 @@ def find_conflicts(dates):
     return conflicts
 
 
+def check_date_form(form):
+    """Check a submitted important date. Used by the Add Date form AND the API.
+
+    form  the submitted fields: title, category, day ("2027-04-01"), time ("17:00"),
+          description. Works with the web form (request.form) or the API's JSON.
+    Returns (new_date, None) if everything is valid, or (None, "error message").
+    """
+    # Read each field. .get(..., "") gives "" if a field is missing; strip()
+    # removes extra spaces at the ends.
+    title = form.get("title", "").strip()
+    category = form.get("category", "")
+    day = form.get("day", "")
+    time = form.get("time", "")
+    description = form.get("description", "").strip()
+
+    # Check each field. The database also has rules, but checking here lets us
+    # send back a friendly message instead of an error page.
+    if not title:
+        return None, "Title is required."
+    if category not in CATEGORIES:
+        return None, "Please choose a category from the list."
+    try:
+        # Make sure the date and time together are real (e.g. not Feb 30).
+        # strptime raises ValueError if they aren't.
+        starts_at = datetime.strptime(f"{day} {time}", SAVED_FORMAT).strftime(SAVED_FORMAT)
+    except ValueError:
+        return None, "Please enter a valid date and time."
+
+    # Everything is valid. "description or None" saves an empty description as NULL.
+    new_date = {
+        "title": title,
+        "category": category,
+        "starts_at": starts_at,
+        "description": description or None,
+    }
+    return new_date, None
+
+
 # /dates/ page: anyone can view it
 @bp.route("/")
 def index():
@@ -125,43 +163,22 @@ def add():
     """Add a new important date."""
     # Only process the form when it was submitted
     if request.method == "POST":
-        # Read what was typed. strip() removes extra spaces at the ends.
-        title = request.form["title"].strip()
-        category = request.form["category"]
-        day = request.form["day"]            # from <input type="date">, like "2027-04-01"
-        time = request.form["time"]          # from <input type="time">, like "17:00"
-        description = request.form["description"].strip()
-        # Start with no error; set one if something is wrong
-        error = None
-
-        # Check each field. The database also has rules, but checking here lets us
-        # show a friendly message instead of an error page.
-        if not title:
-            error = "Title is required."
-        elif category not in CATEGORIES:
-            error = "Please choose a category from the list."
-        else:
-            try:
-                # Make sure the date and time together are real (e.g. not Feb 30).
-                # strptime raises ValueError if they aren't.
-                starts_at = datetime.strptime(f"{day} {time}", SAVED_FORMAT).strftime(SAVED_FORMAT)
-            except ValueError:
-                error = "Please enter a valid date and time."
+        # Check what was typed (check_date_form is above, shared with the API)
+        new_date, error = check_date_form(request.form)
 
         # Only save if there were no errors
         if error is None:
             db = get_db()
-            # ? placeholders keep this safe from SQL injection.
-            # "description or None" saves an empty description as NULL.
+            # ? placeholders keep this safe from SQL injection
             db.execute(
                 "INSERT INTO important_dates (title, category, starts_at, description)"
                 " VALUES (?, ?, ?, ?)",
-                (title, category, starts_at, description or None),
+                (new_date["title"], new_date["category"], new_date["starts_at"], new_date["description"]),
             )
             # Actually save the new row
             db.commit()
             # Green message, then back to the list
-            flash(f'Added "{title}".', "success")
+            flash(f'Added "{new_date["title"]}".', "success")
             return redirect(url_for("dates.index"))
 
         # Something was wrong: show the error as a red alert
