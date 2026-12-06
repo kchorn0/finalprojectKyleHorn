@@ -42,8 +42,9 @@ def token_required(view):
     def wrapped_view(**kwargs):
         # The real token, from instance/config.py (None if it isn't set)
         expected = current_app.config.get("API_TOKEN")
-        # The token the caller sent. We use our own header, X-API-Token, because the
-        # dev box's password prompt already uses the normal "Authorization" header.
+        # The token the caller sent. A request can only have one "Authorization" header,
+        # and the dev box password prompt already uses it, so the token goes in
+        # X-API-Token instead. It works just like a Bearer token.
         sent = request.headers.get("X-API-Token", "")
         # Refuse if no token is set up (the API stays switched off) or the tokens
         # don't match. compare_digest is the safe way to compare secrets.
