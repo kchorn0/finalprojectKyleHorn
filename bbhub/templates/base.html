@@ -11,7 +11,11 @@
   <!-- Top navigation bar -->
   <nav class="navbar navbar-dark bg-dark mb-4">
     <div class="container">
-      <a class="navbar-brand" href="{{ url_for('index') }}">FHSU Blackboard Support Hub</a>
+      <!-- Left side: site name and page links -->
+      <div class="d-flex align-items-center gap-3">
+        <a class="navbar-brand" href="{{ url_for('index') }}">FHSU Blackboard Support Hub</a>
+        <a class="nav-link text-white" href="{{ url_for('status.index') }}">Status</a>
+      </div>
 
       <!-- Right side of the navbar: changes depending on who is logged in -->
       <div class="d-flex align-items-center gap-2">

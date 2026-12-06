@@ -48,6 +48,10 @@ def create_app(test_config=None):
     auth.login_manager.init_app(app)
     app.register_blueprint(auth.bp)
 
+    # Add the Blackboard Status page (/status)
+    from . import status
+    app.register_blueprint(status.bp)
+
     # Hello-world home page. This will be replaced by the dashboard later.
     @app.route("/")
     def index():

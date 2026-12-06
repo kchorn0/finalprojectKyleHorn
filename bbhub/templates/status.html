@@ -1,0 +1,70 @@
+{# status.html - the current status of FHSU's Blackboard components #}
+
+{# Use the shared layout from base.html #}
+{% extends "base.html" %}
+
+{# Browser tab title #}
+{% block title %}Blackboard Status{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-3">Blackboard Status</h1>
+
+  {# Where the data came from. status.live is True for live API data, False for the saved fallback.
+     strftime formats the date/time, e.g. "Dec 06, 2026 at 03:00 PM". #}
+  {% if status.live %}
+    <p class="text-muted">
+      Live from Blackboard's status site, checked {{ status.checked_at.strftime("%b %d, %Y at %I:%M %p") }}.
+    </p>
+  {% elif status.checked_at %}
+    <div class="alert alert-warning">
+      Blackboard's status site can't be reached right now. Showing the last known status from
+      {{ status.checked_at.strftime("%b %d, %Y at %I:%M %p") }}.
+    </div>
+  {% endif %}
+
+  {# Open incidents that affect at least one FHSU component (only known when live) #}
+  {% for incident in status.incidents %}
+    <div class="alert alert-danger">
+      <strong>Blackboard incident:</strong> {{ incident.name }}
+      <br>
+      {# join(", ") turns the list of names into one line: "A, B, C" #}
+      <small>
+        Affects: {{ incident.affects | join(", ") }}
+        · Status: {{ incident.status | capitalize }}
+        {% if incident.url %}· <a href="{{ incident.url }}" target="_blank" rel="noopener">Details</a>{% endif %}
+      </small>
+    </div>
+  {% endfor %}
+
+  {# Scheduled maintenance that affects FHSU components #}
+  {% for maint in status.maintenances %}
+    <div class="alert alert-primary">
+      <strong>Scheduled maintenance:</strong> {{ maint.name }}
+      <br>
+      <small>Affects: {{ maint.affects | join(", ") }}</small>
+    </div>
+  {% endfor %}
+
+  {# The list of FHSU's components with a colored badge for each status #}
+  {% if status.components %}
+    <ul class="list-group shadow-sm">
+      {% for component in status.components %}
+        {# d-flex + justify-content-between puts the name on the left and the badge on the right #}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          {{ component.name }}
+          {# component.color is a Bootstrap color name like "success" (green) or "danger" (red) #}
+          <span class="badge text-bg-{{ component.color }}">{{ component.label }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {# Only happens if the API is down AND nothing has ever been saved #}
+    <div class="alert alert-secondary">No status information is available yet. Please try again later.</div>
+  {% endif %}
+
+  {# Where to go for help if Blackboard looks fine but something is still wrong #}
+  <p class="mt-3 small text-muted">
+    Showing the {{ status.components | length }} Blackboard services FHSU uses.
+    Full details: <a href="https://status.blackboard.com" target="_blank" rel="noopener">status.blackboard.com</a>
+  </p>
+{% endblock %}
