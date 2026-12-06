@@ -62,6 +62,40 @@ def format_central(starts_at):
     return f"{when.strftime('%a, %b')} {when.day}, {when.year} – {hour}:{when.strftime('%M %p')} CT"
 
 
+def find_conflicts(dates):
+    """Find FHSU dates that fall on the same day as a Blackboard Update (maintenance) date.
+
+    Blackboard tells FHSU ahead of time when maintenance will happen (for example, the
+    first Thursday of each month), and the admin posts those as "Blackboard Update" dates.
+    Any OTHER date on one of those days is a conflict the admin should know about.
+
+    dates  important_dates rows from the database (usually just the upcoming ones)
+    Returns a list like [{"maintenance": "...", "date_title": "...", "day": "2027-01-07"}, ...]
+    """
+    # Step 1: keep only the maintenance dates (the days Blackboard will be updated)
+    maintenance = [row for row in dates if row["category"] == "Blackboard Update"]
+
+    # Step 2: compare each maintenance date with every OTHER date
+    conflicts = []
+    for maint in maintenance:
+        for row in dates:
+            # Skip the maintenance dates themselves, or they'd "conflict" with themselves
+            if row["category"] == "Blackboard Update":
+                continue
+            # Same calendar day? Dates are saved like "2027-01-07 22:00",
+            # so the first 10 characters ([:10]) are just the day: "2027-01-07".
+            if row["starts_at"][:10] == maint["starts_at"][:10]:
+                # Remember which maintenance and which date clash, and on what day
+                conflicts.append({
+                    "maintenance": maint["title"],
+                    "date_title": row["title"],
+                    "day": row["starts_at"][:10],
+                })
+
+    # An empty list means no conflicts
+    return conflicts
+
+
 # /dates/ page: anyone can view it
 @bp.route("/")
 def index():
