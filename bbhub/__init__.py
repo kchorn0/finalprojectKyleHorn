@@ -7,8 +7,8 @@
 # os lets us build file paths and create folders
 import os
 
-# Flask creates the web app; render_template turns an HTML template into a page
-from flask import Flask, render_template
+# Flask creates the web app
+from flask import Flask
 
 
 # Application factory: Flask looks for a function named create_app() to build the app.
@@ -60,10 +60,13 @@ def create_app(test_config=None):
     from . import questions
     app.register_blueprint(questions.bp)
 
-    # Hello-world home page. This will be replaced by the dashboard later.
-    @app.route("/")
-    def index():
-        return render_template("index.html")
+    # Add the Dashboard, the home page (/)
+    from . import dashboard
+    app.register_blueprint(dashboard.bp)
+
+    # Let url_for("index") mean the dashboard, so the navbar brand link and the
+    # redirects after login/logout keep working (same idea as MP5)
+    app.add_url_rule("/", endpoint="index")
 
     # Hand the finished app back to Flask so it can run it
     return app

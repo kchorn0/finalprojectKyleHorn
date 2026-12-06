@@ -1,0 +1,115 @@
+{# dashboard.html - the home page: status, maintenance, conflicts, uptime, questions, dates #}
+
+{# Use the shared layout from base.html #}
+{% extends "base.html" %}
+
+{# Browser tab title #}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-3">Dashboard</h1>
+
+  {# 1. Maintenance conflicts (from find_conflicts in dates.py). One yellow warning each. #}
+  {% for c in conflicts %}
+    <div class="alert alert-warning">
+      <strong>Maintenance conflict:</strong>
+      "{{ c.date_title }}" is on the same day as "{{ c.maintenance }}" ({{ c.day }}).
+    </div>
+  {% endfor %}
+
+  {# 2. Open Blackboard incidents that affect FHSU (from the API). One red alert each. #}
+  {% for incident in status.incidents %}
+    <div class="alert alert-danger">
+      <strong>Blackboard incident:</strong> {{ incident.name }}
+      <small class="d-block">Affects: {{ incident.affects | join(", ") }}</small>
+    </div>
+  {% endfor %}
+
+  {# 3. Top row: main Blackboard status + next maintenance.
+     row/col-md-6 = two side-by-side columns on wide screens, stacked on phones. #}
+  <div class="row g-3 mb-3">
+    {# Blackboard - SaaS (US) status card #}
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Blackboard - SaaS (US)</div>
+          {% if main %}
+            {# Big colored badge, e.g. green "Operational" #}
+            <span class="badge fs-5 text-bg-{{ main.color }}">{{ main.label }}</span>
+            {# Say whether this is live or the last saved status #}
+            <div class="small text-muted mt-1">
+              {% if status.live %}Live{% else %}Last known status{% endif %}
+              · {{ operational }} of {{ status.components | length }} FHSU services operational
+            </div>
+          {% else %}
+            <div class="text-muted">No status available yet.</div>
+          {% endif %}
+          <a class="small" href="{{ url_for('status.index') }}">View all services &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    {# Next Blackboard maintenance card (the next "Blackboard Update" date) #}
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Next Blackboard maintenance</div>
+          {% if next_maintenance %}
+            {# "central" filter from dates.py: "Thu, Jan 7, 2027 – 10:00 PM CT" #}
+            <div class="fs-5">{{ next_maintenance.starts_at | central }}</div>
+            <div class="small">{{ next_maintenance.title }}</div>
+          {% else %}
+            <div class="text-muted">None scheduled.</div>
+          {% endif %}
+          <a class="small" href="{{ url_for('dates.index') }}">All dates &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# 4. Bottom row: uptime, questions, upcoming dates #}
+  <div class="row g-3">
+    {# 30-day uptime card #}
+    <div class="col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">30-day uptime</div>
+          {# "%.1f" | format(...) shows one decimal place, e.g. 98.7 #}
+          <div class="fs-3">{% if uptime is not none %}{{ "%.1f" | format(uptime) }}%{% else %}–{% endif %}</div>
+          <div class="small text-muted">FHSU's Blackboard services</div>
+        </div>
+      </div>
+    </div>
+
+    {# Questions card: counts only (no names or question text on this public page) #}
+    <div class="col-md-3">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small">Questions</div>
+          <div class="fs-3">{{ open_count }} open</div>
+          <div class="small text-muted">{{ answered_count }} answered</div>
+        </div>
+      </div>
+    </div>
+
+    {# Upcoming dates card (next 5) #}
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small mb-2">Upcoming dates</div>
+          <ul class="list-unstyled mb-2">
+            {% for d in upcoming %}
+              <li class="mb-1">
+                <span class="badge text-bg-{{ colors[d.category] }}">{{ d.category }}</span>
+                <span class="small">{{ d.starts_at | central }}</span> – {{ d.title }}
+              </li>
+            {% else %}
+              <li class="text-muted">No upcoming dates.</li>
+            {% endfor %}
+          </ul>
+          <a class="small" href="{{ url_for('dates.index') }}">All dates &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
