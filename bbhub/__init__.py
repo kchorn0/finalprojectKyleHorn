@@ -52,6 +52,10 @@ def create_app(test_config=None):
     from . import status
     app.register_blueprint(status.bp)
 
+    # Add the Important Dates pages (/dates/...)
+    from . import dates
+    app.register_blueprint(dates.bp)
+
     # Hello-world home page. This will be replaced by the dashboard later.
     @app.route("/")
     def index():

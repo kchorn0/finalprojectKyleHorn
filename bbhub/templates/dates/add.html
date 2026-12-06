@@ -1,0 +1,68 @@
+{# dates/add.html - admin form for adding an important date #}
+
+{# Use the shared layout from base.html #}
+{% extends "base.html" %}
+
+{# Browser tab title #}
+{% block title %}Add Important Date{% endblock %}
+
+{% block content %}
+  {# Center a medium-width column on the page #}
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+      <h1 class="h3 mb-3">Add Important Date</h1>
+      {# card = white box with a border; shadow-sm = light shadow #}
+      <div class="card shadow-sm">
+        <div class="card-body">
+
+          {# Sends a POST request to this same URL (/dates/add).
+             request.form.get(...) refills what was typed if there was an error. #}
+          <form method="post">
+            {# Title #}
+            <div class="mb-3">
+              <label for="title" class="form-label">Title</label>
+              <input name="title" id="title" class="form-control"
+                     value="{{ request.form.get('title', '') }}" required>
+            </div>
+
+            {# Category dropdown, built from the CATEGORIES list in dates.py #}
+            <div class="mb-3">
+              <label for="category" class="form-label">Category</label>
+              <select name="category" id="category" class="form-select" required>
+                {% for category in categories %}
+                  {# "selected" keeps the chosen category if the form is shown again #}
+                  <option {% if request.form.get('category') == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            {# Date and time side by side. type="date"/"time" give the browser's pickers. #}
+            <div class="row mb-3">
+              <div class="col">
+                <label for="day" class="form-label">Date</label>
+                <input type="date" name="day" id="day" class="form-control"
+                       value="{{ request.form.get('day', '') }}" required>
+              </div>
+              <div class="col">
+                <label for="time" class="form-label">Time (Central)</label>
+                <input type="time" name="time" id="time" class="form-control"
+                       value="{{ request.form.get('time', '08:00') }}" required>
+              </div>
+            </div>
+
+            {# Description (optional, so no "required") #}
+            <div class="mb-3">
+              <label for="description" class="form-label">Description (optional)</label>
+              <textarea name="description" id="description" class="form-control" rows="3">{{ request.form.get('description', '') }}</textarea>
+            </div>
+
+            {# Submit button, plus a Cancel link back to the list #}
+            <button type="submit" class="btn btn-primary">Add Date</button>
+            <a class="btn btn-link" href="{{ url_for('dates.index') }}">Cancel</a>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

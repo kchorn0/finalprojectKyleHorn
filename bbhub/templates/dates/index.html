@@ -1,0 +1,59 @@
+{# dates/index.html - list of FHSU Blackboard important dates #}
+
+{# Use the shared layout from base.html #}
+{% extends "base.html" %}
+
+{# Browser tab title #}
+{% block title %}Important Dates{% endblock %}
+
+{% block content %}
+  {# Heading on the left; the admin also gets an "Add Date" button on the right #}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Important Dates</h1>
+    {# current_user.is_admin comes from the User class in auth.py #}
+    {% if current_user.is_authenticated and current_user.is_admin %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('dates.add') }}">Add Date</a>
+    {% endif %}
+  </div>
+
+  {# A macro is a reusable piece of template, like a function.
+     We use it twice below: once for upcoming dates, once for past dates. #}
+  {% macro date_list(rows) %}
+    <ul class="list-group shadow-sm mb-4">
+      {% for row in rows %}
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              {# Title, then the category as a colored badge #}
+              <strong>{{ row.title }}</strong>
+              <span class="badge text-bg-{{ colors[row.category] }}">{{ row.category }}</span>
+              {# "central" is the filter from dates.py: "Thu, Apr 1, 2027 – 5:00 PM CT" #}
+              <div class="text-muted small">{{ row.starts_at | central }}</div>
+              {# Description only if there is one #}
+              {% if row.description %}<div class="mt-1">{{ row.description }}</div>{% endif %}
+            </div>
+
+            {# Admin only: a small Delete button. It's a POST form, not a link.
+               onsubmit asks "Are you sure?" first; Cancel stops the delete. #}
+            {% if current_user.is_authenticated and current_user.is_admin %}
+              <form method="post" action="{{ url_for('dates.delete', date_id=row.id) }}"
+                    onsubmit="return confirm('Delete this date?');" class="ms-3">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% else %}
+        {# for ... else: this shows when the list is empty #}
+        <li class="list-group-item text-muted">None.</li>
+      {% endfor %}
+    </ul>
+  {% endmacro %}
+
+  {# Upcoming dates first (soonest at the top), then past dates (most recent at the top) #}
+  <h2 class="h5">Upcoming</h2>
+  {{ date_list(upcoming) }}
+
+  <h2 class="h5">Past</h2>
+  {{ date_list(past) }}
+{% endblock %}
