@@ -12,11 +12,38 @@
   <nav class="navbar navbar-dark bg-dark mb-4">
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('index') }}">FHSU Blackboard Support Hub</a>
+
+      <!-- Right side of the navbar: changes depending on who is logged in -->
+      <div class="d-flex align-items-center gap-2">
+        {# current_user comes from Flask-Login. is_authenticated is True when someone is logged in. #}
+        {% if current_user.is_authenticated %}
+          {# Show who is logged in; add an "Admin" badge for the admin #}
+          <span class="navbar-text">
+            Logged in as {{ current_user.username }}
+            {% if current_user.is_admin %}<span class="badge bg-warning text-dark">Admin</span>{% endif %}
+          </span>
+          {# Log out is a small form with a button, because the logout route only accepts POST #}
+          <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+            <button type="submit" class="btn btn-outline-light btn-sm">Log Out</button>
+          </form>
+        {% else %}
+          {# Nobody is logged in: show the Log In and Register links #}
+          <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.login') }}">Log In</a>
+          <a class="btn btn-light btn-sm" href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+      </div>
     </div>
   </nav>
 
-  <!-- Each page puts its own content here -->
   <main class="container">
+    {# One-time messages from flash() in the Python code (for example "Welcome, admin!").
+       with_categories=true also gives us the category ("success", "danger", ...),
+       which matches a Bootstrap alert color: green, red, yellow, or blue. #}
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+
+    <!-- Each page puts its own content here -->
     {% block content %}{% endblock %}
   </main>
 
