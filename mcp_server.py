@@ -160,6 +160,9 @@ def add_important_date(title: str, category: str, day: str, time: str,
                        description: str = "") -> dict:
     """Add an important date to the FHSU Blackboard Support Hub.
 
+    Always show the user the final details and get a clear "yes" before calling
+    this. It can't be undone with these tools (edits and deletes happen on the website).
+
     Args:
         title: short, faculty-friendly title, e.g. "Spring 2027 courses open to students"
         category: exactly one of: "Course Creation", "Course Opening", "Course Deletion",
