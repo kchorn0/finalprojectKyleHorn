@@ -141,7 +141,7 @@ Fill in the {blanks} from the posted date and `list_dates`. Don't add other para
 4. If there is an incident, give a 2-line summary (incident name and affected services), then this email. Stick to the facts from the tool. Don't suggest workarounds unless the admin asks.
 
 **Outage**
-> Subject: Blackboard issue: {incident name}
+> Subject: Blackboard issue affecting {affected services}
 >
 > Hello Faculty,
 >
