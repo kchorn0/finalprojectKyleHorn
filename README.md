@@ -1,6 +1,6 @@
 # finalprojectKyleHorn
 
-INF601 - Advanced Programming in Python
+INF601G - Advanced Programming in Python
 Kyle Horn
 Final Project
 
@@ -8,7 +8,7 @@ Final Project
 
 A Flask web application that gives Fort Hays State University's Blackboard users one place to check Blackboard's live status, see important course dates, and ask support questions, with an MCP server and an Agent Skill that let Claude Code post dates and draft faculty emails for the TILT admin.
 
-> Student project for INF601 – not an official Fort Hays State University website. All users, dates, and questions in the database are made-up sample data.
+> Student project for INF601G – not an official Fort Hays State University website. All users, dates, and questions in the database are made-up sample data.
 
 ## Description
 

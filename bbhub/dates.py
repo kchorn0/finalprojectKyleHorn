@@ -1,4 +1,4 @@
-# INF601 - Advanced Programming in Python
+# INF601G - Advanced Programming in Python
 # Kyle Horn
 # Final Project
 
