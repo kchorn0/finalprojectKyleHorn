@@ -2,19 +2,32 @@
 # Kyle Horn
 # Final Project
 
-# This file handles accounts: register, log in, log out, and protecting pages
-# so only logged-in users (or only the admin) can see them. It uses Flask-Login.
+"""Accounts: register, log in, log out, and protect pages.
 
-# functools.wraps keeps a function's name when we wrap it in a decorator (Flask needs the name)
+Uses Flask-Login to remember who is logged in. Pages can be limited
+to logged-in users (@login_required) or to the admin only
+(@admin_required, defined here).
+"""
+
+# functools.wraps keeps a function's name when it's wrapped in a
+# decorator (Flask uses that name as the route's name for url_for)
 import functools
 
-# Blueprint groups the account pages together; abort stops a request with an error code;
-# flash shows a one-time message; redirect sends the browser to another page;
-# render_template builds a page from a template; request holds the submitted form;
-# url_for builds a URL from a function name
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
-
-# Flask-Login pieces (explained where each one is used below)
+# Blueprint groups the account pages; abort stops a request with an
+# error code; flash shows a one-time message; redirect sends the
+# browser to another page; render_template builds a page from a
+# template; request holds the submitted form; url_for builds a URL
+# from a function name
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+# Flask-Login pieces (each is explained where it's used below)
 from flask_login import (
     LoginManager,
     UserMixin,
@@ -23,7 +36,6 @@ from flask_login import (
     login_user,
     logout_user,
 )
-
 # check_password_hash compares a typed password to the saved hash;
 # generate_password_hash scrambles a new password before saving it
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -31,105 +43,144 @@ from werkzeug.security import check_password_hash, generate_password_hash
 # get_db gives us the database connection (from db.py)
 from .db import get_db
 
-# All account pages live under /auth, for example /auth/login and /auth/register
+# All account pages live under /auth, e.g. /auth/login
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
-# LoginManager is Flask-Login's "who is logged in" handler. It is connected to the
-# app in __init__.py with login_manager.init_app(app).
+# LoginManager is Flask-Login's "who is logged in" handler. It is
+# connected to the app in __init__.py with login_manager.init_app(app).
 login_manager = LoginManager()
-# If someone who is not logged in opens a protected page, send them to the login page
+# Someone not logged in who opens a protected page goes to login
 login_manager.login_view = "auth.login"
-# Show that "please log in" message as a yellow Bootstrap alert
+# Show the "please log in" message as a yellow Bootstrap alert
 login_manager.login_message_category = "warning"
 
 
-# Flask-Login needs a User object, not a plain database row.
-# UserMixin adds the standard things Flask-Login expects (is_authenticated, get_id, ...).
 class User(UserMixin):
-    """A logged-in user, built from one row of the users table."""
+    """A logged-in user, built from one row of the users table.
+
+    Flask-Login needs a User object, not a plain database row.
+    UserMixin adds the standard things Flask-Login expects
+    (is_authenticated, get_id, ...).
+    """
 
     def __init__(self, row):
-        # Copy the columns we need from the database row
+        """Copy the columns we need from the database row.
+
+        Args:
+            row: one row from the users table.
+        """
+        # The user's id number (Flask-Login saves this in the cookie)
         self.id = row["id"]
+        # The user's username (shown in the navbar)
         self.username = row["username"]
+        # "admin" or "user"
         self.role = row["role"]
 
-    # @property lets templates and code write current_user.is_admin (no parentheses)
+    # @property lets code and templates write current_user.is_admin
+    # without parentheses, like a normal value
     @property
     def is_admin(self):
-        """True if this user is the admin."""
+        """Return True if this user is the admin."""
+        # Compare the role; gives True or False
         return self.role == "admin"
 
 
-# Flask-Login calls this on every request to turn the user id saved in the
-# login cookie back into a User object (this becomes current_user).
+# Flask-Login calls this on every request to turn the user id saved in
+# the login cookie back into a User object (this becomes current_user)
 @login_manager.user_loader
 def load_user(user_id):
-    """Look up a user by id. Returns None if the user no longer exists."""
-    # ? placeholder keeps this safe from SQL injection
-    row = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-    # Build a User if we found the row; None tells Flask-Login "nobody is logged in"
+    """Look up a user by id.
+
+    Args:
+        user_id: the id saved in the login cookie.
+
+    Returns:
+        User or None: None if the user no longer exists.
+    """
+    # Find the user's row; the ? placeholder prevents SQL injection
+    row = get_db().execute(
+        "SELECT * FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+    # A User if the row was found; None means "nobody is logged in"
     return User(row) if row else None
 
 
-# Our own decorator: put @admin_required above a route so only the admin can open it.
-# Regular users get "403 Forbidden"; people not logged in are sent to the login page.
 def admin_required(view):
-    """Allow only the admin to open this page."""
+    """Allow only the admin to open a page (a decorator).
 
+    Put @admin_required above a route. Regular users get "403
+    Forbidden"; people not logged in are sent to the login page.
+
+    Args:
+        view: the route function being protected.
+
+    Returns:
+        function: the protected version of the route.
+    """
     # wraps(view) copies the original function's name onto wrapped_view
     @functools.wraps(view)
     # Must be logged in first (Flask-Login's own check)
     @login_required
-    # **kwargs passes along any URL values (like a question id) to the real page
     def wrapped_view(**kwargs):
-        # Logged in, but not the admin: stop with 403 Forbidden
+        """Run the page only if the current user is the admin."""
+        # Logged in, but not the admin
         if not current_user.is_admin:
+            # Stop with 403 Forbidden
             abort(403)
-        # The admin: run the real page normally
+        # The admin: run the real page. **kwargs passes along any URL
+        # values (like a question id).
         return view(**kwargs)
 
-    # Return the protected version of the page
+    # Hand back the protected version of the page
     return wrapped_view
 
 
-# /auth/register page. GET = show the form, POST = the form was submitted.
+# /auth/register. GET = show the form, POST = the form was submitted.
 @bp.route("/register", methods=("GET", "POST"))
 def register():
     """Create a new regular (non-admin) account."""
     # Only process the form when it was submitted
     if request.method == "POST":
-        # Read what was typed. strip() removes extra spaces around the username.
+        # The typed username; strip() removes spaces at the ends
         username = request.form["username"].strip()
+        # The typed password (kept exactly as typed)
         password = request.form["password"]
         # Start with no error; set one if something is wrong
         error = None
 
-        # Make sure both fields were filled in
+        # The username box was left empty
         if not username:
+            # Remember the error
             error = "Username is required."
+        # The password box was left empty
         elif not password:
+            # Remember the error
             error = "Password is required."
 
         # Only try to save if there were no errors
         if error is None:
+            # Open the database connection
             db = get_db()
+            # Try to save; a duplicate username raises an error
             try:
-                # Save the new user with a hashed password. role is not given, so the
-                # database uses its DEFAULT 'user'. Nobody can register as admin.
+                # Save the new user with a hashed password. role isn't
+                # given, so the database uses its DEFAULT 'user'.
+                # Nobody can register as admin.
                 db.execute(
                     "INSERT INTO users (username, password) VALUES (?, ?)",
                     (username, generate_password_hash(password)),
                 )
                 # Actually save the change
                 db.commit()
-            # username is UNIQUE in schema.sql, so a duplicate causes this error
+            # username is UNIQUE in schema.sql, so duplicates land here
             except db.IntegrityError:
+                # Remember the error
                 error = f"User {username} is already registered."
             # else runs only if the save worked
             else:
-                # Green message on the login page, then send them there
+                # Green message for the login page
                 flash("Account created. Please log in.", "success")
+                # Send the browser to the login page
                 return redirect(url_for("auth.login"))
 
         # Something was wrong: show the error as a red alert
@@ -139,37 +190,42 @@ def register():
     return render_template("auth/register.html")
 
 
-# /auth/login page. GET = show the form, POST = the form was submitted.
+# /auth/login. GET = show the form, POST = the form was submitted.
 @bp.route("/login", methods=("GET", "POST"))
 def login():
     """Log a user in with Flask-Login."""
     # Only process the form when it was submitted
     if request.method == "POST":
-        # Read what was typed
+        # The typed username, without spaces at the ends
         username = request.form["username"].strip()
+        # The typed password
         password = request.form["password"]
         # Find the user with this username (None if not found)
         row = get_db().execute(
             "SELECT * FROM users WHERE username = ?", (username,)
         ).fetchone()
 
-        # One vague message for both "no such user" and "wrong password", so
-        # strangers can't use the login form to find out which usernames exist
-        if row is None or not check_password_hash(row["password"], password):
+        # One vague message for both "no such user" and "wrong
+        # password", so strangers can't find out which usernames exist
+        if row is None or not check_password_hash(row["password"],
+                                                  password):
+            # Red error message
             flash("Incorrect username or password.", "danger")
+        # The username and password are correct
         else:
-            # Correct: Flask-Login saves this user in the signed login cookie
+            # Flask-Login saves this user in the signed login cookie
             login_user(User(row))
-            # Welcome message, then go to the home page
+            # Green welcome message
             flash(f"Welcome, {row['username']}!", "success")
+            # Go to the home page (the dashboard)
             return redirect(url_for("index"))
 
     # GET request (or a failed login): show the form
     return render_template("auth/login.html")
 
 
-# /auth/logout. POST only, so a link on another website can't log you out
-# (logging out changes something, so it should not be a plain GET link).
+# /auth/logout. POST only, so a link on another website can't log you
+# out (logging out changes something, so it shouldn't be a GET link)
 @bp.route("/logout", methods=("POST",))
 # Only someone who is logged in can log out
 @login_required
@@ -177,6 +233,7 @@ def logout():
     """Log the current user out."""
     # Flask-Login removes the user from the login cookie
     logout_user()
-    # Blue message, then go to the home page
+    # Blue message
     flash("You have been logged out.", "info")
+    # Go to the home page
     return redirect(url_for("index"))

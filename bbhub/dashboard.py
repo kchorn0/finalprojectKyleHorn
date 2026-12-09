@@ -2,30 +2,32 @@
 # Kyle Horn
 # Final Project
 
-# This file adds the Dashboard, the site's home page (/). Anyone can view it.
-# It brings everything together: the live Blackboard status (API), FHSU's
-# important dates (database), maintenance conflicts, and question counts.
+"""Add the Dashboard, the site's home page (/). Anyone can view it.
 
-# datetime gives us the current time, to tell upcoming dates from past ones
+It brings everything together: the live Blackboard status (API),
+FHSU's important dates (database), maintenance conflicts, and
+question counts.
+"""
+
+# datetime gives us the current time, to find upcoming dates
 from datetime import datetime
 
-# Blueprint groups this page's route; render_template builds the HTML page
+# Blueprint groups this page's route; render_template builds the page
 from flask import Blueprint, render_template
 
 # get_fhsu_status() = live status from the Blackboard Status API
 from .bb_status import get_fhsu_status
-
-# find_conflicts() = maintenance clashes; SAVED_FORMAT = how dates are saved;
-# CATEGORY_COLORS = the badge color for each date category
+# find_conflicts() = maintenance clashes; SAVED_FORMAT = how dates are
+# saved; CATEGORY_COLORS = the badge color for each date category
 from .dates import CATEGORY_COLORS, SAVED_FORMAT, find_conflicts
-
 # get_db opens the database connection (from db.py)
 from .db import get_db
 
 # The blueprint is named "dashboard"
 bp = Blueprint("dashboard", __name__)
 
-# The component most FHSU users care about: Blackboard - SaaS (US), picked by its API id
+# The component most FHSU users care about, Blackboard - SaaS (US),
+# picked by its API id
 MAIN_COMPONENT_ID = "5phdkkhqhvk1"
 
 
@@ -33,31 +35,45 @@ MAIN_COMPONENT_ID = "5phdkkhqhvk1"
 @bp.route("/")
 def index():
     """Show the dashboard."""
+    # Open the database connection
     db = get_db()
 
     # --- Blackboard status (from the API) ---
     # Live status for FHSU's 10 components, plus any open incidents
     status = get_fhsu_status()
-    # Find the main component (SaaS US) in that list. next(...) returns the first
-    # match, or None if it isn't there (for example, if the API couldn't be reached).
-    main = next((c for c in status["components"] if c["id"] == MAIN_COMPONENT_ID), None)
-    # Count how many of FHSU's components are fully operational right now
-    operational = sum(1 for c in status["components"] if c["status"] == "operational")
+    # Find the main component (SaaS US) in that list. next(...) returns
+    # the first match, or None if it isn't there (for example, if the
+    # API couldn't be reached).
+    main = next(
+        (c for c in status["components"] if c["id"] == MAIN_COMPONENT_ID),
+        None,
+    )
+    # Count how many of FHSU's components are fully operational
+    operational = sum(
+        1 for c in status["components"] if c["status"] == "operational"
+    )
 
     # --- Upcoming dates (from the database) ---
-    # The current time in the same text format dates are saved in, so we can compare
+    # The current time in the same text format dates are saved in
     now = datetime.now().strftime(SAVED_FORMAT)
     # Every date from now on, soonest first
     upcoming = db.execute(
-        "SELECT * FROM important_dates WHERE starts_at >= ? ORDER BY starts_at", (now,)
+        "SELECT * FROM important_dates WHERE starts_at >= ?"
+        " ORDER BY starts_at",
+        (now,),
     ).fetchall()
-    # The next maintenance date: the first upcoming "Blackboard Update" date (or None)
-    next_maintenance = next((d for d in upcoming if d["category"] == "Blackboard Update"), None)
-    # Any other date on the same day as a maintenance date (from dates.py)
+    # The next maintenance date: the first upcoming "Blackboard Update"
+    # date (or None)
+    next_maintenance = next(
+        (d for d in upcoming if d["category"] == "Blackboard Update"),
+        None,
+    )
+    # Any other date on the same day as a maintenance date
     conflicts = find_conflicts(upcoming)
 
     # --- Question counts (from the database) ---
-    # GROUP BY status gives one row per status, e.g. ("Open", 4) and ("Answered", 4)
+    # GROUP BY status gives one row per status, e.g. ("Open", 4) and
+    # ("Answered", 4)
     counts = db.execute(
         "SELECT status, COUNT(*) AS n FROM questions GROUP BY status"
     ).fetchall()
@@ -72,8 +88,10 @@ def index():
         operational=operational,
         next_maintenance=next_maintenance,
         conflicts=conflicts,
-        upcoming=upcoming[:5],       # only the next 5 dates
+        # Only the next 5 dates
+        upcoming=upcoming[:5],
         colors=CATEGORY_COLORS,
+        # .get(..., 0) gives 0 if no questions have that status
         open_count=question_counts.get("Open", 0),
         answered_count=question_counts.get("Answered", 0),
     )
