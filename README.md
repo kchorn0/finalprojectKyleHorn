@@ -160,7 +160,7 @@ Commands are given for Windows (PowerShell) and Linux (bash).
 
 ## Deployment (Class Server)
 
-The live site is at: **[deployment link]**
+The live site is at: **[https://dev-student10.fhsucyber.com]**
 
 These are the steps I used on the class server (Linux):
 
